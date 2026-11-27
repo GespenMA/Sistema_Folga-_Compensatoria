@@ -20,6 +20,7 @@ type FolgaDisponivel = {
     id: string;
     nome: string;
     matricula: string;
+    ativo?: boolean;
     positions: { id: string; nome: string; codigo: string };
     schedule_types?: { id?: string; nome?: string; permite_carga_horaria: boolean } | null;
   };
@@ -163,7 +164,7 @@ export const Solicitacoes: React.FC = () => {
             id, periodo_inicio, periodo_fim, quantidade_plantoes, status, cycle_id,
             cycles ( nome ),
             employees (
-              id, nome, matricula,
+              id, nome, matricula, ativo,
               positions (id, nome, codigo),
               schedule_types (id, nome, permite_carga_horaria)
             )
@@ -179,9 +180,9 @@ export const Solicitacoes: React.FC = () => {
           // (RLS de compensatory_days usa a coluna fixa). Sem esse filtro, a tela inteira
           // quebrava ao tentar ler f.employees.positions. Ver [[gaps-logica-ciclos]] item 5.
           // Além disso, servidores com escala Só Plantão Plus (permite_carga_horaria = false)
-          // não têm direito à compra de compensatória nem gozo — folgas são ocultadas.
+          // ou inativos (exonerados) não têm direito à compra de compensatória nem gozo — folgas são ocultadas.
           const validas = (folgas as unknown as FolgaDisponivel[]).filter(
-            f => f.employees != null && f.employees.schedule_types?.permite_carga_horaria !== false
+            f => f.employees != null && f.employees.ativo !== false && f.employees.schedule_types?.permite_carga_horaria !== false
           );
           const semServidor = folgas.length - validas.length;
           if (semServidor > 0) {

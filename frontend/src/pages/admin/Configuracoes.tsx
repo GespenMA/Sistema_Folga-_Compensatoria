@@ -654,6 +654,8 @@ export const Configuracoes: React.FC = () => {
       let importados = 0, atualizados = 0, transferidos = 0, shiftsInseridos = 0;
       const erros: string[] = [];
       const transferenciasDetalhe: string[] = [];
+      const importedEmployeeIds = new Set<string>();
+      const importedEstablishmentIds = new Set<string>();
 
       for (let i = 0; i < importPreview.length; i++) {
         const row = importPreview[i];
@@ -793,6 +795,11 @@ export const Configuracoes: React.FC = () => {
           empId = empData.id;
         }
 
+        if (empId) {
+          importedEmployeeIds.add(empId);
+        }
+        importedEstablishmentIds.add(estId);
+
         if (!existingEmp) {
           importados++;
         } else if (isTransfer) {
@@ -816,6 +823,26 @@ export const Configuracoes: React.FC = () => {
           });
           if (!shiftErr) shiftsInseridos++;
           else erros.push(`Erro ao inserir plantões de ${row.nome}: ${shiftErr.message}`);
+        }
+      }
+
+      // Inativa automaticamente servidores das unidades importadas que não constam mais na planilha (exonerados/desligados)
+      if (importedEstablishmentIds.size > 0 && importedEmployeeIds.size > 0) {
+        const { data: activeInEsts } = await supabase
+          .from('employees')
+          .select('id')
+          .in('establishment_id', Array.from(importedEstablishmentIds))
+          .eq('ativo', true);
+
+        const toInactivateIds = (activeInEsts || [])
+          .map((e: any) => e.id)
+          .filter((id: string) => !importedEmployeeIds.has(id));
+
+        if (toInactivateIds.length > 0) {
+          for (let k = 0; k < toInactivateIds.length; k += 200) {
+            const chunk = toInactivateIds.slice(k, k + 200);
+            await supabase.from('employees').update({ ativo: false }).in('id', chunk);
+          }
         }
       }
 

@@ -137,6 +137,7 @@ export const Servidores: React.FC = () => {
           schedule_types (id, nome)
         `, { count: 'exact' })
         .eq('establishment_id', profile.establishment_id)
+        .eq('ativo', true)
         .order('nome');
 
       if (employeeIds) {

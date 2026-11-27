@@ -132,7 +132,7 @@ export const EstabelecimentoDashboard: React.FC = () => {
       const [estRes, cyclesRes, empsRes, pvsRes] = await Promise.all([
         supabase.from('establishments').select('nome').eq('id', establishmentId).single(),
         supabase.from('cycles').select('*').order('ano', { ascending: false }).order('mes', { ascending: false }),
-        supabase.from('employees').select('id', { count: 'exact' }).eq('establishment_id', establishmentId),
+        supabase.from('employees').select('id', { count: 'exact' }).eq('establishment_id', establishmentId).eq('ativo', true),
         supabase.from('position_values').select('valor, position_id').is('vigencia_fim', null)
       ]);
 
